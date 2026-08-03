@@ -2,6 +2,11 @@ import AVFoundation
 import SwiftUI
 
 struct Viewfinder: View {
+    private let shape = ConcentricRectangle(
+        corners: .concentric,
+        isUniform: true
+    )
+
     let session: CameraSystem.Session?
     let placeholder: Image?
 
@@ -9,63 +14,68 @@ struct Viewfinder: View {
         ZStack {
             if let session {
                 VideoPreviewView(session: session)
+                    .redactablePhoto()
             } else if let placeholder {
                 placeholder
                     .resizable()
-                    .blur(radius: 16)
-                    .padding(-32)
-                    .overlay { pulsingOverlay }
+                    .redactablePhoto()
+                    .redacted(reason: .placeholder)
             } else {
                 ProgressView()
             }
         }
         .frame(maxWidth: .infinity)
-        .clipped()
         .aspectRatio(3 / 4, contentMode: .fit)
         .background(.black)
-        .border(.fill)
-    }
-
-    private var pulsingOverlay: some View {
-        PhaseAnimator([
-            .white.opacity(0.2),
-            .clear
-        ]) { (color: Color) in
-            Rectangle().fill(color)
-        } animation: { color in
-            color == .clear ? .easeOut(duration: 1) : .easeIn(duration: 1)
+        .clipShape(shape)
+        .overlay {
+            shape
+                .stroke(lineWidth: 2)
+                .foregroundStyle(.foreground.secondary)
+                .padding(1)
         }
     }
 }
 
 struct VideoPreviewView: UIViewRepresentable {
-    let session: AVCaptureSession
+    let session: CameraPreviewSource
 
-    func makeUIView(context: Context) -> VidceoPreviewView {
-        let view = VidceoPreviewView()
-        view.previewLayer.session = session
-        view.previewLayer.videoGravity = .resizeAspect
+    func makeUIView(context: Context) -> VideoPreviewLayerView {
+        let view = VideoPreviewLayerView(session: session.session)
+        view.source = session
+        view.previewLayer.videoGravity = .resizeAspectFill
+        session.connect(to: view.previewLayer)
         return view
     }
 
     func updateUIView(
-        _ view: VidceoPreviewView,
-        context: Context,
-    ) {
-        view.previewLayer.session = session
+        _ view: VideoPreviewLayerView,
+        context: Context
+    ) {}
+
+    static func dismantleUIView(_ view: VideoPreviewLayerView, coordinator: ()) {
+        view.source?.disconnect(from: view.previewLayer)
     }
 }
 
-final class VidceoPreviewView: UIView {
-    override class var layerClass: AnyClass {
-        AVCaptureVideoPreviewLayer.self
+final class VideoPreviewLayerView: UIView {
+    let previewLayer: AVCaptureVideoPreviewLayer
+    weak var source: CameraPreviewSource?
+
+    init(session: AVCaptureMultiCamSession) {
+        previewLayer = AVCaptureVideoPreviewLayer(sessionWithNoConnection: session)
+        super.init(frame: .zero)
+        layer.addSublayer(previewLayer)
     }
 
-    var previewLayer: AVCaptureVideoPreviewLayer {
-        guard let previewLayer = layer as? AVCaptureVideoPreviewLayer else {
-            preconditionFailure("Unexpected preview layer type")
-        }
-        return previewLayer
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        previewLayer.frame = bounds
     }
 }
 

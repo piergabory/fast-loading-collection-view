@@ -22,7 +22,7 @@ struct PostFeedLink: View {
     }
 
     private func preview(for post: Post) -> some View {
-        Rectangle()
+        PhotoThumbnail(url: post.backPhoto)
             .aspectRatio(1, contentMode: .fill)
             .clipShape(RoundedRectangle(cornerRadius: 20))
             .frame(width: 64, height: 64)

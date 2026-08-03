@@ -18,7 +18,9 @@ struct CameraView: View {
                 )
                 .padding(8)
                 .frame(width: 120)
+                .redacted(reason: .privacy)
             }
+            .containerShape(.rect(cornerRadius: 24))
             Spacer()
             controls
             Spacer()
@@ -41,7 +43,8 @@ struct CameraView: View {
             ShutterButton {
                 model.capture()
             }
-            .disabled(model.state != .ready)
+            .disabled(model.state != .active)
+            .padding(.horizontal)
             PostFeedLink()
                 .frame(maxWidth: .infinity)
         }

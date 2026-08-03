@@ -1,49 +1,27 @@
 import AVFoundation
 
 actor CameraSystem {
-    typealias Session = AVCaptureSession
+    typealias Session = CameraPreviewSource
 
-    private let frontCamera = CameraSessionController(
-        device: .default(.builtInWideAngleCamera, for: .video, position: .front)
-    )
-    private let backCamera = CameraSessionController(
-        device: .default(.builtInWideAngleCamera, for: .video, position: .back)
-    )
+    private let camera = CameraSessionController()
 
-    func sessions() -> (front: Session, back: Session) {
-        (frontCamera.session, backCamera.session)
+    func sessions() async throws -> (front: Session, back: Session) {
+        try await camera.previewSources()
     }
 
     func configure() async throws {
-        try await performOnBothSides { camera in
-            try await camera.configure()
-        }
+        try await camera.configure()
     }
 
     func start() async {
-        try! await performOnBothSides { camera in
-            await camera.start()
-        }
+        await camera.start()
     }
 
     func stop() async {
-        frontCamera.stop()
-        backCamera.stop()
+        camera.stop()
     }
 
     func capture() async throws -> (front: Data, back: Data) {
-        try await performOnBothSides { camera in
-            try await camera.capture()
-        }
-    }
-
-    @discardableResult
-    private func performOnBothSides<Output>(
-        _ work: (CameraSessionController) async throws -> Output
-    ) async throws -> (Output, Output) {
-        async let front = try await work(frontCamera)
-        async let back = try await work(backCamera)
-
-        return (try await front, try await back)
+        try await camera.capture()
     }
 }

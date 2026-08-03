@@ -20,14 +20,15 @@ final class CameraViewModel {
     func load() async {
         do {
             try await camera.configure()
+            (frontCamera, backCamera) = try await camera.sessions()
             state = .ready
             await camera.start()
             state = .active
         } catch {
+            errorMessage = error.localizedDescription
             state = .error
         }
 
-        (frontCamera, backCamera) = await camera.sessions()
         postFeed = PostFeedViewModel(postRepository: postRepository)
     }
 
@@ -46,15 +47,15 @@ final class CameraViewModel {
         }
     }
 
-
     func capture() {
         Task {
             guard state == .active else { return }
             state = .capturing
             do {
                 let data = try await camera.capture()
+                try await postRepository.createPost(front: data.front, back: data.back)
             } catch {
-                print(error)
+                errorMessage = error.localizedDescription
             }
             state = .active
         }
