@@ -7,20 +7,7 @@ struct CameraView: View {
     var body: some View {
         VStack {
             Spacer()
-            Viewfinder(
-                session: model.backCamera,
-                placeholder: Image(.backPlaceholder),
-            )
-            .overlay(alignment: .topLeading) {
-                Viewfinder(
-                    session: model.frontCamera,
-                    placeholder: Image(.frontPlaceholder),
-                )
-                .padding(8)
-                .frame(width: 120)
-                .redacted(reason: .privacy)
-            }
-            .containerShape(.rect(cornerRadius: 24))
+            postPreview
             Spacer()
             controls
             Spacer()
@@ -36,18 +23,56 @@ struct CameraView: View {
         }
     }
 
+    private var postPreview: some View {
+        ZStack(alignment: .topLeading) {
+            backViewFinder
+
+            frontViewFinder
+                .padding(8)
+                .frame(width: 160)
+                .redacted(reason: .privacy)
+        }
+        .containerShape(.rect(cornerRadius: 24))
+    }
+
+    private var backViewFinder: some View {
+        Viewfinder(
+            preview: model.backPreview,
+            placeholder: Image(.backPlaceholder),
+        )
+    }
+
+    private var frontViewFinder: some View {
+        Viewfinder(
+            preview: model.frontPreview,
+            placeholder: Image(.frontPlaceholder),
+        )
+    }
+
     private var controls: some View {
         HStack {
             Spacer()
                 .frame(maxWidth: .infinity)
-            ShutterButton {
-                model.capture()
-            }
-            .disabled(model.state != .active)
-            .padding(.horizontal)
-            PostFeedLink()
-                .frame(maxWidth: .infinity)
+            shutter
+                .padding(.horizontal)
+            postFeedLink
         }
+    }
+
+    private var shutter: some View {
+        ShutterButton {
+            model.capture()
+        }
+        .disabled(model.state != .active)
+    }
+
+    private var postFeedLink: some View {
+        ZStack {
+            if model.state != .idle {
+                PostFeedLink()
+            }
+        }
+        .frame(maxWidth: .infinity)
     }
 }
 

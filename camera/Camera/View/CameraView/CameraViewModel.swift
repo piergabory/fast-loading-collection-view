@@ -7,23 +7,30 @@ final class CameraViewModel {
         case idle, ready, active, capturing, inactive, error
     }
 
-    private let camera = CameraSystem()
+    private let session = try! CameraSession()
     private let postRepository = PostRepository.global
 
-    private(set) var postFeed: PostFeedViewModel?
     private(set) var state = State.idle
-    private(set) var frontCamera: CameraSystem.Session?
-    private(set) var backCamera: CameraSystem.Session?
-
-    var errorMessage: String?
+    private(set) var errorMessage: String?
+    private(set) var postFeed: PostFeedViewModel?
+    private(set) var frontPreview: PreviewViewModel?
+    private(set) var backPreview: PreviewViewModel?
 
     func load() async {
         do {
-            try await camera.configure()
-            (frontCamera, backCamera) = try await camera.sessions()
+            try await session.setup()
             state = .ready
-            await camera.start()
+            await session.start()
             state = .active
+
+            frontPreview = PreviewViewModel(
+                session: session,
+                cameraPosition: .front
+            )
+            backPreview = PreviewViewModel(
+                session: session,
+                cameraPosition: .back
+            )
         } catch {
             errorMessage = error.localizedDescription
             state = .error
@@ -35,14 +42,14 @@ final class CameraViewModel {
     func start() {
         Task {
             guard state == .inactive || state == .ready else { return }
-            await camera.start()
+            await session.start()
             state = .active
         }
     }
 
     func stop() {
         Task {
-            await camera.stop()
+            await session.stop()
             state = .inactive
         }
     }
@@ -52,8 +59,7 @@ final class CameraViewModel {
             guard state == .active else { return }
             state = .capturing
             do {
-                let data = try await camera.capture()
-                try await postRepository.createPost(front: data.front, back: data.back)
+                let photo = try await session.capture()
             } catch {
                 errorMessage = error.localizedDescription
             }
