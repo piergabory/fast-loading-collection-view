@@ -1,5 +1,10 @@
 import Foundation
 
+struct PostRepository {
+    
+}
+
+/*
 actor PostRepository {
     static let global = try! PostRepository()
 
@@ -71,3 +76,4 @@ actor PostRepository {
         )
     }
 }
+*/

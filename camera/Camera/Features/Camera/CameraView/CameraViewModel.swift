@@ -59,7 +59,7 @@ final class CameraViewModel {
             guard state == .active else { return }
             state = .capturing
             do {
-                let photo = try await session.capture()
+                let (id, frontPhoto, backPhoto) = try await session.capture()
             } catch {
                 errorMessage = error.localizedDescription
             }

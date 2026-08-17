@@ -5,16 +5,22 @@ import Dispatch
 actor Gallery {
     struct Photo: Identifiable {
         let file: URL
+        let postID: UUID
+        let tag: String
         let preview: UIImage
 
         var id: URL { file }
 
-        var timestamp: Int {
-            Int(file.lastPathComponent)!
-        }
+        init?(file: URL, preview: UIImage) {
+            guard
+                let postID = UUID(uuidString: file.lastPathComponent),
+                let tag = file.pathComponents.dropLast().last
+            else { return nil }
 
-        var tag: String {
-            file.pathComponents.dropLast().last!
+            self.file = file
+            self.preview = preview
+            self.postID = postID
+            self.tag = tag
         }
     }
 
@@ -64,7 +70,11 @@ actor Gallery {
         return Photo(file: url, preview: preview)
     }
 
-    func save(photo: CameraSession.Camera.Photo, tag: String) throws -> Photo {
+    func save(
+        photo: CameraSession.Camera.Photo,
+        tag: String,
+        id: UUID
+    ) throws -> Photo {
         guard let fileData = photo.fileDataRepresentation() else {
             throw Failure.cannotCreatePhotoFile
         }
@@ -74,8 +84,7 @@ actor Gallery {
             withIntermediateDirectories: true
         )
 
-        let timestamp = Int(photo.timestamp.seconds)
-        let fileURL = directory.appending(component: String(timestamp))
+        let fileURL = directory.appending(component: id.uuidString)
         let preview = if let cgImage = photo.previewCGImageRepresentation() {
             UIImage(cgImage: cgImage)
         } else {
@@ -86,6 +95,6 @@ actor Gallery {
         return Photo(
             file: fileURL,
             preview: preview
-        )
+        )!
     }
 }

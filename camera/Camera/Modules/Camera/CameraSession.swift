@@ -59,13 +59,16 @@ actor CameraSession {
     }
 
     func capture(to gallery: Gallery = .shared) async throws -> (
-        front: Gallery.Photo, back: Gallery.Photo
+        id: UUID, front: Gallery.Photo, back: Gallery.Photo
     ) {
+        let id = UUID()
+
         async let frontPhoto = Task {
             let photo = try await frontCamera.capture()
             return try await gallery.save(
                 photo: photo,
-                tag: Position.front.galleryTag
+                tag: Position.front.galleryTag,
+                id: id
             )
         }
         .value
@@ -74,12 +77,13 @@ actor CameraSession {
             let photo = try await backCamera.capture()
             return try await gallery.save(
                 photo: photo,
-                tag: Position.back.galleryTag
+                tag: Position.back.galleryTag,
+                id: id
             )
         }
         .value
 
-        return (try await frontPhoto, try await backPhoto)
+        return (id, try await frontPhoto, try await backPhoto)
     }
 
     // MARK: Private

@@ -1,9 +1,7 @@
 import Foundation
 
-struct Post: Identifiable, Sendable {
-    let frontPhoto: URL
-    let backPhoto: URL
-    let captureDate: Date
-
-    var id: Date { captureDate }
+struct Post {
+    let id: UUID
+    let front: Gallery.Photo
+    let back: Gallery.Photo
 }
